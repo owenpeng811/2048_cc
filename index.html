@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#bbada0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="2048">
+  <title>2048</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>2048</h1>
+    <div class="scores">
+      <div class="score-box">
+        <div class="label">Score</div>
+        <div class="value" id="score">0</div>
+      </div>
+      <div class="score-box">
+        <div class="label">Best</div>
+        <div class="value" id="best">0</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="controls">
+    <span class="subtitle">合併數字，達成 2048！</span>
+    <button id="new-game-btn">New Game</button>
+  </div>
+
+  <div class="grid-container" id="grid-container">
+    <div class="grid-background">
+      <div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div>
+    </div>
+    <div class="tile-layer" id="tile-layer"></div>
+    <div class="overlay" id="overlay">
+      <h2 id="overlay-msg"></h2>
+      <button id="overlay-btn">Try Again</button>
+    </div>
+  </div>
+
+  <footer>
+    滑動或使用方向鍵移動方塊<br>
+    相同數字碰撞後合併加總<br>
+    安裝此 App：瀏覽器選單 → 新增至主畫面
+  </footer>
+
+  <script src="game.js"></script>
+</body>
+</html>
