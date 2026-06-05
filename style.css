@@ -130,7 +130,9 @@ h1 {
   align-items: center;
   justify-content: center;
   font-weight: 900;
-  transition: transform 0.1s ease;
+}
+
+.tile-new {
   animation: pop 0.15s ease;
 }
 
@@ -140,7 +142,7 @@ h1 {
   100% { transform: scale(1); }
 }
 
-.tile.merged {
+.tile-merged {
   animation: merge-pop 0.18s ease;
 }
 

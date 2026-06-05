@@ -6,6 +6,8 @@ let score = 0;
 let best = parseInt(localStorage.getItem('2048-best') || '0');
 let won = false;
 let over = false;
+let nextId = 1;
+let tileEls = {};
 
 const tileLayer = document.getElementById('tile-layer');
 const scoreEl = document.getElementById('score');
@@ -28,7 +30,9 @@ function randomEmpty(b) {
 
 function addTile(b) {
   const pos = randomEmpty(b);
-  if (pos) b[pos[0]][pos[1]] = Math.random() < 0.9 ? 2 : 4;
+  if (pos) {
+    b[pos[0]][pos[1]] = { v: Math.random() < 0.9 ? 2 : 4, id: nextId++, isNew: true };
+  }
 }
 
 function initGame() {
@@ -36,6 +40,9 @@ function initGame() {
   score = 0;
   won = false;
   over = false;
+  nextId = 1;
+  tileEls = {};
+  tileLayer.innerHTML = '';
   addTile(board);
   addTile(board);
   updateScore();
@@ -58,53 +65,74 @@ function tileSize() {
 }
 
 function render() {
-  tileLayer.innerHTML = '';
+  const sz = tileSize();
+  const seenIds = new Set();
+
   for (let r = 0; r < GRID_SIZE; r++) {
     for (let c = 0; c < GRID_SIZE; c++) {
-      const v = board[r][c];
-      if (!v) continue;
-      const tile = document.createElement('div');
-      tile.className = 'tile';
-      tile.dataset.v = v;
-      tile.textContent = v;
-      const sz = tileSize();
-      const fontSize = v >= 1024 ? sz * 0.33 : v >= 128 ? sz * 0.4 : sz * 0.5;
-      tile.style.cssText = `
-        grid-column: ${c + 1};
-        grid-row: ${r + 1};
-        font-size: ${fontSize}px;
-      `;
-      tileLayer.appendChild(tile);
+      const cell = board[r][c];
+      if (!cell) continue;
+
+      seenIds.add(cell.id);
+      let el = tileEls[cell.id];
+
+      if (!el) {
+        el = document.createElement('div');
+        tileEls[cell.id] = el;
+        tileLayer.appendChild(el);
+        el.className = 'tile tile-new';
+      } else if (cell.isMerged) {
+        el.className = 'tile';
+        void el.offsetWidth; // force reflow to restart animation
+        el.className = 'tile tile-merged';
+        cell.isMerged = false;
+      } else {
+        el.className = 'tile';
+      }
+
+      el.dataset.v = cell.v;
+      el.textContent = cell.v;
+      const fontSize = cell.v >= 1024 ? sz * 0.33 : cell.v >= 128 ? sz * 0.4 : sz * 0.5;
+      el.style.cssText = `grid-column: ${c + 1}; grid-row: ${r + 1}; font-size: ${fontSize}px;`;
+    }
+  }
+
+  for (const id in tileEls) {
+    if (!seenIds.has(+id)) {
+      tileEls[id].remove();
+      delete tileEls[id];
     }
   }
 }
 
 function slideRow(row) {
-  const filtered = row.filter(v => v);
-  const merged = [];
+  const filtered = row.filter(x => x);
+  const result = [];
   let gained = 0;
   let i = 0;
   while (i < filtered.length) {
-    if (i + 1 < filtered.length && filtered[i] === filtered[i + 1]) {
-      const val = filtered[i] * 2;
-      merged.push(val);
+    if (i + 1 < filtered.length && filtered[i].v === filtered[i + 1].v) {
+      const val = filtered[i].v * 2;
       gained += val;
+      result.push({ v: val, id: filtered[i].id, isMerged: true });
       i += 2;
     } else {
-      merged.push(filtered[i]);
+      result.push(filtered[i]);
       i++;
     }
   }
-  while (merged.length < GRID_SIZE) merged.push(0);
-  return { row: merged, gained };
+  while (result.length < GRID_SIZE) result.push(0);
+  return { row: result, gained };
 }
 
 function moveLeft(b) {
   let moved = false;
   let gained = 0;
   for (let r = 0; r < GRID_SIZE; r++) {
+    const oldVals = b[r].map(x => x ? x.v : 0).join(',');
     const { row, gained: g } = slideRow(b[r]);
-    if (row.join() !== b[r].join()) moved = true;
+    const newVals = row.map(x => x ? x.v : 0).join(',');
+    if (oldVals !== newVals) moved = true;
     b[r] = row;
     gained += g;
   }
@@ -132,11 +160,26 @@ function move(dir) {
   checkState();
 }
 
+function canMove() {
+  for (let r = 0; r < GRID_SIZE; r++)
+    for (let c = 0; c < GRID_SIZE; c++) {
+      if (!board[r][c]) return true;
+      if (c + 1 < GRID_SIZE && board[r][c].v === board[r][c + 1].v) return true;
+      if (r + 1 < GRID_SIZE && board[r][c].v === board[r + 1][c].v) return true;
+    }
+  return false;
+}
+
+function showOverlay(msg) {
+  overlayMsg.textContent = msg;
+  overlay.classList.add('show');
+}
+
 function checkState() {
   if (!won) {
     for (let r = 0; r < GRID_SIZE; r++)
       for (let c = 0; c < GRID_SIZE; c++)
-        if (board[r][c] === 2048) {
+        if (board[r][c] && board[r][c].v === 2048) {
           won = true;
           showOverlay('You Win! 🎉');
           return;
@@ -148,23 +191,8 @@ function checkState() {
   }
 }
 
-function canMove() {
-  for (let r = 0; r < GRID_SIZE; r++)
-    for (let c = 0; c < GRID_SIZE; c++) {
-      if (!board[r][c]) return true;
-      if (c + 1 < GRID_SIZE && board[r][c] === board[r][c + 1]) return true;
-      if (r + 1 < GRID_SIZE && board[r][c] === board[r + 1][c]) return true;
-    }
-  return false;
-}
-
-function showOverlay(msg) {
-  overlayMsg.textContent = msg;
-  overlay.classList.add('show');
-}
-
 document.addEventListener('keydown', e => {
-  const map = { ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down' };
+  const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
   if (map[e.key]) { e.preventDefault(); move(map[e.key]); }
 });
 
